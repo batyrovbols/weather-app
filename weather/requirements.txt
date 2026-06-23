@@ -1,0 +1,7 @@
+Django==5.2.3
+requests
+djangorestframework
+django-cors-headers
+google-cloud-speech
+PyYAML
+protobuf<4.0.0

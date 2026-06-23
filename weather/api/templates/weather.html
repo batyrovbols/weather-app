@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container mt-4">
+  <div class="row justify-content-center mb-4">
+    <div class="col-md-6">
+      <h3 class="text-center text-white mb-3">Поиск погоды</h3>
+      <form method="get"
+            hx-get="{% url 'weather_partial' %}"
+            hx-target="#weather-result"
+            hx-swap="innerHTML">
+          <div class="input-group" style="position: relative;">
+              <input type="text" id="city-input" name="city" class="form-control" placeholder="Введите город" autocomplete="off">
+              <button type="button" class="btn btn-outline-secondary" onclick="recordAndSend()">
+                  <i class="bi bi-mic">
+                  </i></button>
+              <button type="submit" class="btn btn-secondary" onclick="clearSuggestions()">Найти</button>
+              <ul id="suggestions" class="list-group mt-1"
+                  style="position: absolute; top: 100%; left: 0; right: 0;
+                  z-index: 1000; max-height: 200px; overflow-y: auto;
+                  border: 1px solid #ccc;
+                  border-top: none; border-radius: 0 0 5px 5px;
+                  background-color: white;">
+              </ul>
+          </div>
+      </form>
+    </div>
+  </div>
+
+  {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+  {% endif %}
+
+  <div id="weather-result">
+    {% include "partials/weather_card.html" %}
+  </div>
+</div>
+
+<!-- JavaScript -->
+<script>
+  const input = document.getElementById('city-input');
+  const suggestions = document.getElementById('suggestions');
+
+  input.addEventListener('input', () => {
+    const query = input.value;
+    if (query.length < 2) {
+      suggestions.innerHTML = '';
+      return;
+    }
+
+    fetch(`/search/?q=${query}`)
+      .then(res => res.json())
+      .then(data => {
+        suggestions.innerHTML = '';
+        if (data.length > 0) {
+          suggestions.style.display = 'block';
+        } else {
+          suggestions.style.display = 'none';
+        }
+
+        data.forEach(city => {
+          const li = document.createElement('li');
+          li.className = 'list-group-item list-group-item-action';
+          li.textContent = `${city.name}, ${city.country}`;
+
+          li.addEventListener('click', () => {
+            input.value = `${city.name}, ${city.country}`;
+            suggestions.innerHTML = '';
+            suggestions.style.display = 'none';
+
+            const event = new Event('submit', { 'bubbles': true });
+            input.form.dispatchEvent(event);
+          });
+          suggestions.appendChild(li);
+        });
+      });
+  });
+
+  function clearSuggestions() {
+    suggestions.innerHTML = '';
+    suggestions.style.display = 'none';
+  }
+</script>
+
+<script>
+  async function recordAndSend() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      const audioChunks = [];
+
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+
+      mediaRecorder.onstop = async () => {
+        const audioBlob = new Blob(audioChunks, { type: 'audio/ogg; codecs=opus' });
+        const formData = new FormData();
+        formData.append('audio', audioBlob, 'voice.wav');
+
+        const response = await fetch('/recognize/', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+        if (data.transcript) {
+          document.getElementById('city-input').value = data.transcript;
+        } else {
+          alert(data.error || "Ошибка при распознавании");
+        }
+      };
+
+      mediaRecorder.start();
+      setTimeout(() => mediaRecorder.stop(), 7000); // 7 секунд
+    } catch (err) {
+      alert("Ошибка доступа к микрофону: " + err.message);
+    }
+  }
+</script>
+
+<style>
+  #suggestions {
+    z-index: 1000;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+</style>
+
+{% endblock %}

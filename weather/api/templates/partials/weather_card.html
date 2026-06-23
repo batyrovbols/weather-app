@@ -1,0 +1,69 @@
+{% if current %}
+<div class="row d-flex justify-content-center py-4">
+  <div class="col-md-8 col-lg-6 col-xl-5">
+    <div class="card bg-light text-dark" style="border-radius: 35px;">
+      <div class="card-body p-4">
+        <h6 class="d-flex justify-content-between">
+          <span>{{ current.location.name }}, {{ current.location.country }}</span>
+          <span>{{ current.location.localtime|slice:"11:16" }}</span>
+        </h6>
+        <div class="text-center mt-4 mb-4">
+            <h6 class="display-4">{{ current.current.temp_c }}°C</h6>
+            <p>{{ current.current.condition.text }}</p>
+            <img src="{{ current.current.condition.icon }}" width="90px" alt="icon">
+        </div>
+        <div style="font-size: 1rem;">
+            <div><i class="fas fa-wind"></i> Ветер: {{ current.current.wind_kph }} км/ч</div>
+            <div><i class="fas fa-tint"></i> Влажность: {{ current.current.humidity }}%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+
+  {% if forecast_days %}
+  <div class="row justify-content-center">
+    <div class="col-md-12">
+      <h4 class="text-center my-4">Прогноз на 14 дней</h4>
+      <div class="weather-scroll-container">
+        <div class="weather-cards-wrapper">
+          {% for day in forecast_days %}
+            <div class="weather-card">
+              <div class="card bg-light text-dark h-100" style="border-radius: 20px;">
+                <div class="card-body text-center">
+                  <h6>{{ day.date }}</h6>
+                  <img src="{{ day.day.condition.icon }}" alt="icon">
+                  <p>{{ day.day.condition.text }}</p>
+                  <p>Средняя: {{ day.day.avgtemp_c }}°C</p>
+                  <p>Макс: {{ day.day.maxtemp_c }}°C / Мин: {{ day.day.mintemp_c }}°C</p>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<style>
+    .weather-scroll-container {
+    overflow-x: auto;
+    white-space: nowrap;
+    padding-bottom: 10px;
+    margin-top: 20px;
+  }
+
+  .weather-cards-wrapper {
+    display: inline-flex;
+    flex-wrap: nowrap;
+  }
+
+  .weather-card {
+    margin-right: 15px;
+    min-width: 220px; /* задаем ширину карточек */
+  }
+</style>
